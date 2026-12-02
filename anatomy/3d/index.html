@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CD-Track · Anatomía 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, precise — an atlas plate on a lightbox
+   IDEA: an anatomy atlas plate with a legend card beneath
+   PICTURE: the 3D head & neck itself, large, on a dark lightbox
+   COLOUR: deep slate lightbox, muscle red, bone ivory, amber selection, blue for marked
+   TYPE: IBM Plex Sans; LAYOUT: title, viewer, controls, legend card (side column ≥900px) */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#101114);--ink:light-dark(#18181b,#ececef);--mut:light-dark(#62626a,#a3a3ad);--line:light-dark(#dedcd6,#2b2c33);--card:light-dark(#fff,#18191e);--acc:#d4462f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:16px max(3vw,12px) 32px;display:grid;gap:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:4px 0 0;font-weight:600;text-wrap:balance}
+.sub{color:var(--mut);margin:0}
+.layout{display:grid;gap:12px}
+@media(min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 360px;align-items:start}}
+.stage{position:relative;height:min(68vh,720px);min-height:380px;border-radius:16px;overflow:hidden;background:linear-gradient(#343843,#1b1d24 55%,#0c0d10)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#d8d8de;font-size:15px;pointer-events:none}
+.hint{position:absolute;left:12px;bottom:10px;color:#b9bac4;font-size:13px;pointer-events:none}
+.views{position:absolute;right:8px;top:8px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.views button{background:rgba(20,21,26,.7);color:#eee;border:1px solid #3a3b44}
+button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.side{display:grid;gap:12px}
+.search{position:relative}
+.search input{width:100%;font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.search ul{position:absolute;z-index:5;left:0;right:0;top:48px;margin:0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.search ul:empty{display:none}
+.search li button{width:100%;text-align:left;border:0;border-radius:8px;background:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:21px;line-height:1.2;margin:0}
+.card .lat{color:var(--mut);font-size:14px;margin:2px 0 10px}
+.card p{margin:0 0 8px}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:10px;background:light-dark(#fbe7e3,#3a1d19);color:light-dark(#8c2414,#ffb4a6);margin:0 4px 4px 0}
+.note{background:light-dark(#fff4d6,#33290f);border-radius:10px;padding:8px 10px}
+.fine{font-size:13px;color:var(--mut);margin:0}
+.fine a{color:inherit}
+body.embed main{padding:0;max-width:none;gap:0}body.embed main>div:first-child,body.embed .side,body.embed .views,body.embed .hint{display:none}
+body.embed .layout{display:block}body.embed .stage{height:100vh;min-height:0;border-radius:0}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <p class="sub" style="margin:0 0 4px"><a href="../../" style="color:inherit">← Volver a CD-Track</a></p>
+    <h1>Músculos del cuello</h1>
+    <p class="sub">Prototipo del visor para CD-Track. La piel cubre la cabeza y el tórax para que destaquen los músculos cervicales. Toca un músculo; arrastra para girar y pellizca para acercar.</p>
+  </div>
+  <div class="layout">
+    <div class="stage" id="stage">
+      <div class="load" id="load">Cargando modelo…</div>
+      <div class="views" id="views">
+        <button data-v="front">Frente</button><button data-v="right">Derecha</button><button data-v="back">Atrás</button><button data-v="left">Izquierda</button>
+      </div>
+      <div class="hint">Derecha/izquierda = lado del paciente</div>
+    </div>
+    <div class="side">
+      <div class="search"><input id="q" type="search" placeholder="Buscar músculo (p. ej. esplenio)" autocomplete="off" aria-label="Buscar músculo"><ul id="res"></ul></div>
+      <div class="row" id="poses" aria-label="Postura"></div>
+      <div class="row" id="filters"></div>
+      <div class="row">
+        <button id="bSkin" aria-pressed="true">Piel</button>
+        <button id="bBones" aria-pressed="true">Huesos</button>
+        <button id="bSup" aria-pressed="false">Platisma y capa superficial</button>
+        <button id="bHide" disabled>Ocultar seleccionado</button>
+        <button id="bAll">Mostrar todo</button>
+        <button id="bHQ" aria-pressed="true">Calidad alta</button>
+      </div>
+      <div class="card" id="card" aria-live="polite"><p class="fine">Toca un músculo para ver su acción, su inervación y su papel en la distonía cervical (COL-CAP).</p></div>
+      <p class="fine" id="gaps"></p>
+      <p class="fine">Modelo 3D: <a href="https://www.z-anatomy.com/">Z-Anatomy</a>, basado en BodyParts3D (© DBCLS), licencia CC BY-SA 4.0. El contenido clínico es un borrador para que lo revise el equipo del estudio.</p>
+    </div>
+  </div>
+</main>
+<script type="module" src="./viewer.js"></script>
+
+</body>
+</html>
